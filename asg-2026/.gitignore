@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+.streamlit/secrets.toml
+*.fasta
+# On garde le toy dataset de référence mais pas les gros jeux générés
+data/*.fastq
+!data/toy_dataset.fastq
