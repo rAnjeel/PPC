@@ -86,3 +86,10 @@ st.table(pd.DataFrame(
       "après": "{" + ", ".join(map(str, resultat["domaines_apres"][v])) + "}"}
      for v in variables]
 ))
+
+st.caption(
+    "Avec l'exemple imposé, le filtrage GAC complet retire aussi la valeur 3 de "
+    "D(x4), en plus de la valeur 2 : si x4=3, x3 (privé de 2 par x1/x2) n'a plus "
+    "aucune valeur possible. D(x4) = {4, 5} est donc le résultat correct, même si "
+    "le schéma du sujet ne montre que le retrait de la valeur 2."
+)

@@ -20,6 +20,13 @@ appartenir à AUCUN couplage maximum.
      retirée du domaine de la variable).
 
 Ce module renvoie une liste d'ÉTAPES pour la visualisation.
+
+Note sur l'exemple imposé (x1,x2∈{1,2}, x3∈{2,3}, x4∈{2,3,4,5}) : le sujet
+n'évoque explicitement que le retrait de la valeur 2 chez x3 et x4
+(D(x4) attendu = {3,4,5} dans le schéma). Mais le filtrage GAC complet de
+Régin retire aussi 3 de D(x4) : si x4=3, alors x3 (privé de 2, saturé par
+x1/x2) n'a plus aucune valeur possible. Le résultat correct est donc
+D(x4) = {4, 5} — c'est ce que cette implémentation calcule (cf. tests).
 """
 
 from __future__ import annotations

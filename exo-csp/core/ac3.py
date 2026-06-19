@@ -127,9 +127,12 @@ def ac3(variables, domaines_init, contraintes):
             break
 
         # Propagation : réinsérer les arcs (Xk, Xi) des voisins, sauf Xj.
+        # On réinsère sans vérifier la présence dans Q (AC3 standard) : un
+        # doublon est sans incidence sur la correction, et c'est précisément
+        # ce mécanisme de réinsertion que l'exercice demande de visualiser.
         reinseres = []
         for xk in sorted(voisins[xi]):
-            if xk != xj and (xk, xi) not in queue:
+            if xk != xj:
                 queue.append((xk, xi))
                 reinseres.append((xk, xi))
 
