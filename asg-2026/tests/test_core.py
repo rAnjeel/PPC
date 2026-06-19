@@ -110,3 +110,27 @@ def test_assemblage_reconstruit_sequence_simple():
     # La référence doit être intégralement contenue dans le contig reconstruit.
     assert ref in plus_long.sequence
     assert assembler.identite(ref, plus_long.sequence) >= 98.0
+
+
+def test_assemblage_toy_dataset_bruite_clause_de_recette():
+    """
+    Clause de recette du cahier des charges : à partir du vrai Toy Dataset
+    (10 000 reads, 1 % d'erreur, tel que généré par data/make_toy.py), le
+    contig le plus long doit reconstruire la référence avec une identité > 98 %.
+
+    On régénère le dataset en mémoire (mêmes paramètres et graine que le
+    script) plutôt que de dépendre du fichier data/toy_dataset.fastq sur
+    disque, pour que le test reste déterministe et autonome.
+    """
+    from data.make_toy import REFERENCE as ref
+    from data.make_toy import generer
+
+    lignes = generer(ref, nb_reads=10_000, longueur_read=60, taux_erreur=0.01, graine=42)
+    contenu = "\n".join(lignes) + "\n"
+    reads = list(io_fastq.parser_fastq(io.StringIO(contenu)))
+    sequences = [r.sequence for r in reads]
+
+    res = assembler.assembler(sequences, k=21, seuil_solidite=11, p_faux_positifs=1e-4)
+    plus_long = res.contig_le_plus_long
+    assert plus_long is not None
+    assert assembler.identite(ref, plus_long.sequence) >= 98.0

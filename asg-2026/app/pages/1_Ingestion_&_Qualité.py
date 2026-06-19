@@ -39,7 +39,6 @@ if not reads:
 
 st.success(f"{len(reads)} reads chargés.")
 st.session_state["reads"] = reads
-st.session_state["reads_filtres"] = reads  # pas de filtre compliqué : on garde tout
 
 # 2) Aperçu des reads (tableau) ----------------------------------------------
 st.subheader("Aperçu des reads")
@@ -52,11 +51,42 @@ apercu = pd.DataFrame(
 st.dataframe(apercu, hide_index=True, use_container_width=True)
 st.caption(f"(15 premiers reads sur {len(reads)})")
 
+# 2bis) Conversion sélective en FASTA ----------------------------------------
+st.subheader("Conversion sélective en FASTA")
+st.caption(
+    "On ne garde, pour la suite du pipeline (k-mers, alignement, assemblage), "
+    "que les reads dont la qualité Phred moyenne dépasse ce seuil — c'est la "
+    "conversion *sélective* exigée par le cahier des charges."
+)
+seuil_qualite = st.slider("Seuil de qualité Phred moyenne minimal", 0, 40, 20)
+
+reads_filtres = io_fastq.filtrer_par_qualite(reads, seuil_qualite)
+st.session_state["reads_filtres"] = reads_filtres
+
+nb_rejetes = len(reads) - len(reads_filtres)
+st.write(
+    f"**{len(reads_filtres)} reads conservés** sur {len(reads)} "
+    f"({nb_rejetes} rejetés, qualité < {seuil_qualite})."
+)
+
+if reads_filtres:
+    fasta_texte = io_fastq.reads_vers_fasta(reads_filtres)
+    st.download_button(
+        "Télécharger les reads filtrés (FASTA)",
+        data=fasta_texte,
+        file_name="reads_filtres.fasta",
+        mime="text/plain",
+    )
+else:
+    st.warning("Aucun read ne passe ce seuil de qualité — baissez le curseur.")
+
 # 3) k-mers + histogramme ----------------------------------------------------
 st.subheader("Découpage en k-mers")
-k = st.selectbox("Taille des k-mers (k)", [15, 21, 25], index=1)
+st.caption("Le découpage s'effectue sur les reads filtrés ci-dessus.")
+k = st.number_input("Taille des k-mers (k)", min_value=4, max_value=60, value=21, step=1)
 
-spectre = kmers.compter_kmers([r.sequence for r in reads], k)
+sequences_pour_kmers = [r.sequence for r in reads_filtres] if reads_filtres else [r.sequence for r in reads]
+spectre = kmers.compter_kmers(sequences_pour_kmers, k)
 seuil = kmers.suggerer_seuil_solidite(spectre)
 st.session_state["k_courant"] = k
 st.session_state["seuil_solidite_suggere"] = seuil

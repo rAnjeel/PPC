@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import sys
 from typing import Iterable
 
 
@@ -123,3 +124,27 @@ class FiltreDeBloom:
             "taux_remplissage": round(self.taux_remplissage(), 4),
             "faux_positifs_estimes": round(self.taux_faux_positifs_estime(), 6),
         }
+
+
+def comparer_a_dictionnaire(elements: Iterable[str], filtre: FiltreDeBloom) -> dict:
+    """
+    Analyse de scalabilité (cahier des charges, §3) : mesure la mémoire réelle
+    (`sys.getsizeof`) qu'occuperait un `set` Python standard contenant les mêmes
+    éléments, et la compare à l'empreinte du Filtre de Bloom équivalent.
+
+    Un `set`/`dict` Python doit stocker, en plus de sa table de hachage, chaque
+    chaîne k-mer comme objet séparé : la mémoire croît en O(n·(k + surcoût
+    objet str)). Le Filtre de Bloom, lui, occupe toujours exactement m bits
+    quel que soit le nombre ou la longueur des k-mers insérés (O(m)).
+    """
+    ensemble = set(elements)
+    memoire_set = sys.getsizeof(ensemble) + sum(sys.getsizeof(e) for e in ensemble)
+    memoire_bloom = filtre.taille_memoire_octets
+    return {
+        "n_elements": len(ensemble),
+        "memoire_set_octets": memoire_set,
+        "memoire_set_ko": round(memoire_set / 1024, 2),
+        "memoire_bloom_octets": memoire_bloom,
+        "memoire_bloom_ko": round(memoire_bloom / 1024, 2),
+        "facteur_gain": round(memoire_set / memoire_bloom, 1) if memoire_bloom else 0.0,
+    }

@@ -32,7 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Set
 
-from .bloom import FiltreDeBloom
+from .bloom import FiltreDeBloom, comparer_a_dictionnaire
 from .kmers import BASES, compter_kmers, kmers_solides
 
 
@@ -52,6 +52,7 @@ class ResultatAssemblage:
     contigs: List[Contig] = field(default_factory=list)
     nb_kmers_solides: int = 0
     filtre_resume: dict = field(default_factory=dict)
+    comparaison_memoire: dict = field(default_factory=dict)
 
     @property
     def contig_le_plus_long(self) -> Optional[Contig]:
@@ -119,6 +120,8 @@ def assembler(
     p_faux_positifs: float = 0.01,
     longueur_max: int = 100_000,
     longueur_contig_min: int = 0,
+    m_bits: Optional[int] = None,
+    k_hachages: Optional[int] = None,
 ) -> ResultatAssemblage:
     """
     Pipeline complet du Lot 3 :
@@ -128,12 +131,20 @@ def assembler(
 
     `longueur_contig_min` permet d'écarter les contigs trop courts (souvent des
     artéfacts de faux positifs ou de bruit).
+
+    `m_bits`/`k_hachages` permettent de forcer manuellement les paramètres du
+    Filtre de Bloom (au lieu du dimensionnement optimal déduit de
+    `p_faux_positifs`) — utile pour l'analyse critique de l'impact de ces
+    paramètres sur la qualité de l'assemblage (cahier des charges, Lot 3).
     """
     sequences = list(sequences)
     spectre = compter_kmers(sequences, k)
     solides = kmers_solides(spectre, seuil_solidite)
 
-    filtre = FiltreDeBloom.depuis_capacite(len(solides), p_faux_positifs)
+    if m_bits is not None and k_hachages is not None:
+        filtre = FiltreDeBloom(m_bits=m_bits, k_hachages=k_hachages)
+    else:
+        filtre = FiltreDeBloom.depuis_capacite(len(solides), p_faux_positifs)
     filtre.inserer_plusieurs(solides)
 
     # Ensemble des seeds candidats. On ordonne pour un résultat déterministe.
@@ -163,6 +174,7 @@ def assembler(
         contigs=contigs,
         nb_kmers_solides=len(solides),
         filtre_resume=filtre.resume(),
+        comparaison_memoire=comparer_a_dictionnaire(solides, filtre),
     )
 
 
